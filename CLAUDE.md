@@ -168,6 +168,7 @@ Updaters see **all** clients; there are no per-client or per-workstream assignme
 | Workstream report (HTML) | `/clients/[clientId]/workstreams/[workstreamId]/report?week=` | all | `ReportWorkstreamOnly`, `ReportWorkstreamOnlyPipeline` |
 | Report (PowerPoint) | `/clients/[clientId]/report.pptx?week=&workstream=` | all | as above |
 | Directory for the Reporting Hub (JSON) | `/api/integration/v1/directory` | the Reporting Hub (`INTEGRATION_TOKEN`) | — (decision log, 8 Dec 2026) |
+| A client's week for the Reporting Hub (JSON) | `/api/integration/v1/weeks/2026-W49?client=` | the Reporting Hub (`INTEGRATION_TOKEN`) | — (decision log, 8 Dec 2026) |
 
 Past weeks: `?week=2026-W46` on client, workstream, project and log routes.
 

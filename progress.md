@@ -163,3 +163,10 @@ Append-only. Newest at the bottom.
 - `src/lib/week.ts`: `weekKey` (same as `formatWeekParam`) and a strict `parseWeekKey` for data exchanged with the Reporting Hub (`parseWeekParam` stays lenient for addresses).
 - `tests/fixtures/week-key-vectors.json` (identical copy in the Reporting Hub) and `tests/lib/week-key.test.ts`: turn of the year, 53-week years, malformed keys.
 - No migration.
+
+## 8 Dec 2026 — Weekly feed for the Reporting Hub (branch `feature/integration-week-feed`)
+
+- `GET /api/integration/v1/weeks/2026-W49?client=<id>` (`src/app/api/integration/v1/weeks/[week]/route.ts`): same Bearer `INTEGRATION_TOKEN` and `INTEGRATION_CLIENT_IDS` as the directory; 400 for a malformed week, 404 for a client off the list (or archived) and for a future week or one with no records; `no-store`; one log line.
+- `loadWeekFeed` (`src/server/integration.ts`): closed weeks from `ProjectWeekSnapshot` / `LogWeekSnapshot`; the open week (or a past one the close hasn't reached) from live data through `buildWeekSnapshots`, so it shows what the close would freeze. `buildWeekFeed` (`src/lib/integration.ts`) turns snapshots into the feed with submitter names. Shape `weekFeedSchema` (`src/types/integration.ts`), identical to the Reporting Hub's copy.
+- Tests: `tests/lib/integration-week-feed.test.ts`, `tests/server/integration-week-feed.test.ts` (14). A read-only run against live data for Northwind validated the last closed and the open week.
+- No migration.
