@@ -9,7 +9,7 @@ import { buildWeekSnapshots, type LogSnapshot, type ProjectSnapshot } from "@/li
 import { closesAt, compareWeeks, currentWeek, parseWeekKey, weekKey } from "@/lib/week";
 import { loadRows } from "./repository";
 import { datasetFromRows } from "./rows";
-import type { Directory, WeekFeed } from "@/types/integration";
+import type { Directory, WeekFeed, WphPipeline } from "@/types/integration";
 
 export async function loadDirectory(allowed: string[], now = new Date()): Promise<Directory> {
   if (allowed.length === 0)
@@ -115,5 +115,45 @@ export async function loadWeekFeed(
       jobNumberOf: new Map(own.map((p) => [p.id, p.jobNumber])),
       userName: new Map(ds.users.map((u) => [u.id, u.name])),
     }),
+  };
+}
+
+/**
+ * Our own live opportunities for one shared client, for the Reporting Hub to copy once before
+ * the pipeline switches there (decision log, 8 Dec 2026). Copies shown from the Reporting Hub
+ * are left out. Null when the client isn't shared, is archived or doesn't exist.
+ */
+export async function loadWphPipeline(
+  clientId: string,
+  allowed: string[],
+  now = new Date()
+): Promise<WphPipeline | null> {
+  if (!allowed.includes(clientId)) return null;
+  const client = await prisma.client.findFirst({
+    where: { id: clientId, archivedAt: null },
+    select: { id: true, name: true },
+  });
+  if (!client) return null;
+  const rows = await prisma.pipelineOpportunity.findMany({
+    where: { archivedAt: null, source: "WPH", workstream: { clientId } },
+    orderBy: [{ addedOn: "asc" }, { id: "asc" }],
+  });
+  const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+  return {
+    version: 1,
+    generatedAt: now.toISOString(),
+    client,
+    opportunities: rows.map((r) => ({
+      id: r.id,
+      workstreamId: r.workstreamId,
+      likelihood: r.likelihood,
+      title: r.title,
+      possibleStart: iso(r.possibleStart),
+      addedOn: iso(r.addedOn)!,
+      mapOwner: r.mapOwner,
+      clientOwner: r.clientOwner,
+      nextSteps: r.nextSteps,
+      estimatedValue: r.estimatedValue,
+    })),
   };
 }

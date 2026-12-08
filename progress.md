@@ -170,3 +170,11 @@ Append-only. Newest at the bottom.
 - `loadWeekFeed` (`src/server/integration.ts`): closed weeks from `ProjectWeekSnapshot` / `LogWeekSnapshot`; the open week (or a past one the close hasn't reached) from live data through `buildWeekSnapshots`, so it shows what the close would freeze. `buildWeekFeed` (`src/lib/integration.ts`) turns snapshots into the feed with submitter names. Shape `weekFeedSchema` (`src/types/integration.ts`), identical to the Reporting Hub's copy.
 - Tests: `tests/lib/integration-week-feed.test.ts`, `tests/server/integration-week-feed.test.ts` (14). A read-only run against live data for Northwind validated the last closed and the open week.
 - No migration.
+
+## 8 Dec 2026 — Pipeline kept in the Reporting Hub (branch `feature/single-pipeline`)
+
+- Paul chose (Step 0 in the Reporting Hub): switch per client once linked; the Reporting Hub adds an added date; Account Directors and Admins edit there; our existing opportunities are copied there after an Admin review.
+- **Migration** `20261210120000_pipeline_from_reporting_hub` (additive): `PipelineOpportunity.source` (WPH | REPORTING_HUB, checked), `externalId` (unique), `Workstream.pipelineFromReportingHub`. Not applied: ask Paul (`npm run db:migrate`) **before** merging, because the code reads the new columns.
+- Sync `src/server/pipeline-sync.ts` + rules `src/lib/pipeline-sync.ts`; daily before the close, and `npm run pipeline:sync`. Server actions refuse edits in switched workstreams and to copies; the page shows the pipeline read-only with a note. `/api/integration/v1/pipeline?client=` serves our own opportunities for the Reporting Hub's one-off copy.
+- Tests: 14 new (rules, the sync against a fake database, refused edits, the read-only page). 289 pass; lint and typecheck pass.
+- To switch on: set `RH_API_BASE_URL` and `RH_API_TOKEN` (the Reporting Hub's `INTEGRATION_TOKEN`) in Vercel and `.env.local`.

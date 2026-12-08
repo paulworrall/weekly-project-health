@@ -157,7 +157,8 @@ export function WorkstreamBody({
         workstreamId={v.workstream.id}
         workstreamName={v.workstream.name}
         initial={v.pipeline}
-        readOnly={v.week.closed}
+        readOnly={v.week.closed || !!v.workstream.pipelineFromReportingHub}
+        keptInReportingHub={!!v.workstream.pipelineFromReportingHub}
         today={v.week.asOf}
         actions={actions?.pipeline}
       />

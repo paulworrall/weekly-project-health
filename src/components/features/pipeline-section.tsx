@@ -92,6 +92,7 @@ export function PipelineSection({
   workstreamName,
   initial,
   readOnly,
+  keptInReportingHub = false,
   today,
   actions,
 }: {
@@ -99,6 +100,8 @@ export function PipelineSection({
   workstreamName: string;
   initial: PipelineOpportunity[];
   readOnly: boolean;
+  /** Kept in the Reporting Hub: shown here read-only (8 Dec 2026). */
+  keptInReportingHub?: boolean;
   /** Today, or the week's Friday for a closed week: time in pipeline is measured to it. */
   today: string;
   /** Saves on the server (brief 05); without, changes stay in the page (tests). */
@@ -218,8 +221,9 @@ export function PipelineSection({
         Pipeline
       </h2>
       <p className="mt-2 text-[14px] text-muted">
-        Opportunities in discussion with the client for this workstream. Any Updater can add, edit
-        and archive them.
+        {keptInReportingHub
+          ? "Opportunities in discussion with the client for this workstream. This pipeline is kept in the Reporting Hub by the Account Director and shown here read-only; changes made there appear here the next day."
+          : "Opportunities in discussion with the client for this workstream. Any Updater can add, edit and archive them."}
       </p>
       <div className="my-4.5 flex flex-wrap items-center gap-4">
         <span className="text-[14px]">
