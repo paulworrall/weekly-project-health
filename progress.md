@@ -149,3 +149,10 @@ Append-only. Newest at the bottom.
 - Security: headers in `src/lib/security-headers.ts`, applied in `next.config.ts` (`poweredByHeader: false`). `uuid` pinned to 11.1.1 for `exceljs`: `npm audit` now reports 0 vulnerabilities.
 - `docs/operations.md`: weekly routine, checking the close, people and clients, problems, backups, secrets, releasing, and the go-live checklist (font licence, data governance, Vercel Pro, development database).
 - No migration.
+
+## 8 Dec 2026 — Directory for the Reporting Hub (branch `feature/integration-directory`)
+
+- Step 0: the Reporting Hub matches its clients and workstreams with ours by job number (`npm run wph:match` there) and expects a directory in an agreed shape. The cron route's Bearer-secret pattern fits. Paul chose: share only allow-listed clients (empty to start), a new `INTEGRATION_TOKEN`, a log line per call.
+- `GET /api/integration/v1/directory` (`src/app/api/integration/v1/directory/route.ts`): Bearer `INTEGRATION_TOKEN`, constant-time compare, refused when unset; `no-store`; one log line. Rules in `src/lib/integration.ts` (allow-list, archived clients dropped, sorted output), loading in `src/server/integration.ts` (reads only the allowed clients), shape in `src/types/integration.ts` (identical to the Reporting Hub's `src/types/wph-directory.ts`). `/api/integration` passes the sign-in gate (`src/proxy.ts`) and checks its own token.
+- Tests: `tests/lib/integration.test.ts`, `tests/server/integration-route.test.ts` (12).
+- No migration. To switch on: set `INTEGRATION_TOKEN` (and `INTEGRATION_CLIENT_IDS`, e.g. `northwind`) in Vercel and redeploy; put the same token in the Reporting Hub's `.env.local` as `WPH_API_TOKEN`, with `WPH_DIRECTORY_URL` pointing here.

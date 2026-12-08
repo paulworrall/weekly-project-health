@@ -52,6 +52,7 @@ Secrets live only in `.env.local` (never committed) and Vercel's environment var
 |---|---|---|
 | `NEXTAUTH_SECRET` | someone with access leaves, or it may have leaked | `openssl rand -base64 32`, set in Vercel (all environments) and `.env.local`, redeploy. Everyone is signed out. |
 | `CRON_SECRET` | as above | Same; Vercel sends the new one to the cron automatically after a redeploy. |
+| `INTEGRATION_TOKEN` | as above | Same, then put the new value in the Reporting Hub as `WPH_API_TOKEN`. Until both match, the Reporting Hub can't read the directory. |
 | `DATABASE_URL`, `DIRECT_URL` | Neon password reset | Neon → Roles → reset password, update both values in Vercel and `.env.local`, redeploy. |
 
 ## 6. Releasing a change
