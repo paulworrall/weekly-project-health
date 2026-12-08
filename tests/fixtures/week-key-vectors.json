@@ -1,0 +1,33 @@
+{
+  "about": "Shared week key test cases (Reporting Hub D-055; Weekly Project Health decision log, 8 Dec 2026). An identical copy lives in each app (tests/fixtures/week-key-vectors.json in the Reporting Hub and in Weekly Project Health); both test suites check against it, so the two apps always agree. Change both copies together.",
+  "dates": [
+    { "date": "2026-11-30", "key": "2026-W49", "monday": "2026-11-30" },
+    { "date": "2026-12-08", "key": "2026-W50", "monday": "2026-12-07" },
+    { "date": "2026-12-13", "key": "2026-W50", "monday": "2026-12-07" },
+    { "date": "2025-12-29", "key": "2026-W01", "monday": "2025-12-29" },
+    { "date": "2026-01-01", "key": "2026-W01", "monday": "2025-12-29" },
+    { "date": "2026-03-29", "key": "2026-W13", "monday": "2026-03-23" },
+    { "date": "2026-10-25", "key": "2026-W43", "monday": "2026-10-19" },
+    { "date": "2026-12-28", "key": "2026-W53", "monday": "2026-12-28" },
+    { "date": "2027-01-03", "key": "2026-W53", "monday": "2026-12-28" },
+    { "date": "2027-01-04", "key": "2027-W01", "monday": "2027-01-04" },
+    { "date": "2024-12-30", "key": "2025-W01", "monday": "2024-12-30" },
+    { "date": "2025-12-28", "key": "2025-W52", "monday": "2025-12-22" },
+    { "date": "2020-12-31", "key": "2020-W53", "monday": "2020-12-28" },
+    { "date": "2021-01-03", "key": "2020-W53", "monday": "2020-12-28" }
+  ],
+  "valid": ["2026-W01", "2026-W49", "2026-W53", "2020-W53", "2027-W01", "2025-W52"],
+  "invalid": [
+    "2025-W53",
+    "2026-W54",
+    "2026-W00",
+    "2026-w50",
+    "2026-W5",
+    "2026W50",
+    "26-W50",
+    " 2026-W50",
+    "2026-W50 ",
+    "2026-12-07",
+    ""
+  ]
+}

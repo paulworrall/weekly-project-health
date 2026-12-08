@@ -156,3 +156,10 @@ Append-only. Newest at the bottom.
 - `GET /api/integration/v1/directory` (`src/app/api/integration/v1/directory/route.ts`): Bearer `INTEGRATION_TOKEN`, constant-time compare, refused when unset; `no-store`; one log line. Rules in `src/lib/integration.ts` (allow-list, archived clients dropped, sorted output), loading in `src/server/integration.ts` (reads only the allowed clients), shape in `src/types/integration.ts` (identical to the Reporting Hub's `src/types/wph-directory.ts`). `/api/integration` passes the sign-in gate (`src/proxy.ts`) and checks its own token.
 - Tests: `tests/lib/integration.test.ts`, `tests/server/integration-route.test.ts` (12).
 - No migration. To switch on: set `INTEGRATION_TOKEN` (and `INTEGRATION_CLIENT_IDS`, e.g. `northwind`) in Vercel and redeploy; put the same token in the Reporting Hub's `.env.local` as `WPH_API_TOKEN`, with `WPH_DIRECTORY_URL` pointing here.
+
+## 8 Dec 2026 — Week key shared with the Reporting Hub (branch `feature/week-key`)
+
+- Step 0 found both apps already use ISO 8601 weeks; only the close differs (ours Friday 23:59 UK, the Reporting Hub's per client). Paul chose the key "2026-W49" and to keep each app's close.
+- `src/lib/week.ts`: `weekKey` (same as `formatWeekParam`) and a strict `parseWeekKey` for data exchanged with the Reporting Hub (`parseWeekParam` stays lenient for addresses).
+- `tests/fixtures/week-key-vectors.json` (identical copy in the Reporting Hub) and `tests/lib/week-key.test.ts`: turn of the year, 53-week years, malformed keys.
+- No migration.
