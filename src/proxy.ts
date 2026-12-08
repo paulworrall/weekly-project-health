@@ -6,8 +6,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { hasSessionCookie } from "@/lib/session-cookie";
 
-// /api/cron checks its own secret (brief 06), so it isn't sent to the sign-in page.
-const PUBLIC = ["/login", "/api/auth", "/api/cron"];
+// /api/cron (brief 06) and /api/integration (the Reporting Hub, 8 Dec 2026) check their own
+// secrets, so they aren't sent to the sign-in page.
+const PUBLIC = ["/login", "/api/auth", "/api/cron", "/api/integration"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

@@ -24,6 +24,7 @@ Every page reads the live Neon database (Northwind sample + TCCC) through `src/s
 | `src/server/report.ts` | `loadReport`: sign-in, permissions, Not found, GENERATE audit row. |
 | `src/lib/snapshot.ts` | Week close rules (pure): `buildWeekSnapshots` (project, pipeline, log snapshots as at Friday) and `weeksToClose`. Views read snapshots for closed weeks through `Dataset.snapshots`. |
 | `src/server/close-week.ts` | `closeDueWeeks()`: closes due weeks (one transaction each, idempotent), writes snapshots and audit, opens the next week. Called by `src/app/api/cron/close-week/route.ts` (Bearer `CRON_SECRET`; schedule in `vercel.json`). |
+| `src/app/api/integration/v1/directory/route.ts` | Read-only directory for the Reporting Hub (decision log, 8 Dec 2026): allow-listed clients (`INTEGRATION_CLIENT_IDS`), their workstreams and job numbers. Bearer `INTEGRATION_TOKEN`. Rules `src/lib/integration.ts`, loading `src/server/integration.ts`, shape `src/types/integration.ts` (must match the Reporting Hub's copy). |
 | `src/server/periods.ts` | `ensureOpenPeriod(tx, weekKey)`: creates the open ReportingPeriod on first save. |
 | `src/app/(app)/admin/users` | Users and access: page + `actions.ts` (create, change role, reset password, unlock, archive, restore; audited). |
 | `src/app/(app)/layout.tsx` | Signed-in shell: `requireViewer()` then `AppHeader` with the role's nav. |
