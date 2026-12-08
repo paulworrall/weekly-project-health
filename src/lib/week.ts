@@ -134,6 +134,19 @@ export function parseWeekParam(value: string | null | undefined): WeekRef | null
   return { isoYear, isoWeek };
 }
 
+/**
+ * The week key shared with the Reporting Hub (decision log, 8 Dec 2026): exactly "2026-W49",
+ * the same form as `formatWeekParam`. Strict, unlike `parseWeekParam` (which also accepts
+ * "2026-w5" in addresses): data exchanged between the apps uses only this form. Test cases are
+ * shared with the Reporting Hub (tests/fixtures/week-key-vectors.json).
+ */
+export const weekKey = formatWeekParam;
+
+/** The week of an exactly-formed key, or null. */
+export function parseWeekKey(value: string): WeekRef | null {
+  return /^\d{4}-W\d{2}$/.test(value) ? parseWeekParam(value) : null;
+}
+
 /** Weeks from `from` to `to` inclusive, oldest first. */
 export function weeksBetween(from: WeekRef, to: WeekRef): WeekRef[] {
   const out: WeekRef[] = [];
