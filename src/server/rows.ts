@@ -69,6 +69,7 @@ export interface DbRows {
     reported: boolean;
     accountDirector: string | null;
     firstSeen: Date;
+    pipelineFromReportingHub?: boolean;
   }[];
   projects: {
     id: string;
@@ -535,6 +536,7 @@ export function datasetFromRows(rows: DbRows, now: Date): Dataset {
       reported: w.reported,
       accountDirector: w.accountDirector,
       firstSeen: isoDate(w.firstSeen),
+      ...(w.pipelineFromReportingHub ? { pipelineFromReportingHub: true } : {}),
     })),
     projects: rows.projects.map((p): Project => ({
       id: p.id,

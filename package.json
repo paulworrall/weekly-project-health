@@ -20,6 +20,7 @@
     "user:create-admin": "tsx scripts/create-admin.mts",
     "upload:dry-run": "tsx scripts/dry-run-upload.mts",
     "week:close": "tsx scripts/close-week.mts",
+    "pipeline:sync": "tsx scripts/pipeline-sync.mts",
     "snapshots:backfill": "tsx scripts/backfill-snapshots.mts",
     "pipeline:sample-values": "tsx scripts/pipeline-sample-values.mts"
   },

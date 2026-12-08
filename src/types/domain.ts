@@ -70,6 +70,8 @@ export interface Workstream {
   /** Free text, set by the Admin (decision 17 Nov). */
   accountDirector: string | null;
   firstSeen: IsoDate;
+  /** The pipeline is kept in the Reporting Hub and shown here read-only (8 Dec 2026). */
+  pipelineFromReportingHub?: boolean;
 }
 
 /** % spend from a confirmed upload. `percentSpent` is a fraction (0.25 = 25%), null unless VALUE. */

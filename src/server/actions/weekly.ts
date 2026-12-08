@@ -386,6 +386,10 @@ type PipelineFormInput = {
   nextSteps: string;
 };
 
+/** Refusal for a pipeline kept in the Reporting Hub (decision log, 8 Dec 2026). */
+const KEPT_IN_RH =
+  "This workstream's pipeline is kept in the Reporting Hub. Ask the Account Director to change it there.";
+
 function toOpportunity(r: {
   id: string;
   workstreamId: string;
@@ -452,6 +456,7 @@ export async function savePipelineAction(input: {
     });
     if (!ws || !ws.reported || ws.client.archivedAt)
       return fail("NOT_FOUND", "That workstream isn't reported.");
+    if (ws.pipelineFromReportingHub) return fail("FORBIDDEN", KEPT_IN_RH);
     const row = await prisma.$transaction(async (tx) => {
       const created = await tx.pipelineOpportunity.create({
         data: { workstreamId: ws.id, ...data },
@@ -463,9 +468,14 @@ export async function savePipelineAction(input: {
     return ok(toOpportunity(row));
   }
 
-  const existing = await prisma.pipelineOpportunity.findUnique({ where: { id: String(input.id) } });
+  const existing = await prisma.pipelineOpportunity.findUnique({
+    where: { id: String(input.id) },
+    include: { workstream: { select: { pipelineFromReportingHub: true } } },
+  });
   if (!existing || existing.archivedAt)
     return fail("NOT_FOUND", "That opportunity no longer exists.");
+  if (existing.source !== "WPH" || existing.workstream.pipelineFromReportingHub)
+    return fail("FORBIDDEN", KEPT_IN_RH);
   if (!sameVersion(input.version, existing.updatedAt))
     return fail("CONFLICT", await lastChange("PipelineOpportunity", existing.id));
   const row = await prisma.$transaction(async (tx) => {
@@ -492,9 +502,14 @@ export async function archivePipelineAction(input: {
   const now = new Date();
   const closed = weekEditProblem(String(input.weekKey), now);
   if (closed) return fail("CONFLICT", closed);
-  const existing = await prisma.pipelineOpportunity.findUnique({ where: { id: String(input.id) } });
+  const existing = await prisma.pipelineOpportunity.findUnique({
+    where: { id: String(input.id) },
+    include: { workstream: { select: { pipelineFromReportingHub: true } } },
+  });
   if (!existing || existing.archivedAt)
     return fail("NOT_FOUND", "That opportunity no longer exists.");
+  if (existing.source !== "WPH" || existing.workstream.pipelineFromReportingHub)
+    return fail("FORBIDDEN", KEPT_IN_RH);
   if (!sameVersion(input.version, existing.updatedAt))
     return fail("CONFLICT", await lastChange("PipelineOpportunity", existing.id));
   await prisma.$transaction(async (tx) => {

@@ -118,3 +118,72 @@ export const weekFeedSchema = z
   .strict();
 
 export type WeekFeed = z.infer<typeof weekFeedSchema>;
+
+// ── Pipeline exchanged with the Reporting Hub (decision log, 8 Dec 2026) ───────
+//
+// `rhPipelineSchema`: the Reporting Hub's pipeline for one of our clients, by our workstream
+// ids; we show it read-only once `switchedOver` is true. `wphPipelineSchema`: our own
+// opportunities, read once by the Reporting Hub to copy them before the switch. Must stay
+// identical to the Reporting Hub's `src/types/pipeline-exchange.ts`.
+
+const isoDateOnly = z.iso.date();
+const opportunity = {
+  likelihood: z.enum(["HIGH", "MEDIUM", "LOW"]),
+  title: z.string().trim().min(1).max(1000),
+  possibleStart: isoDateOnly.nullable(),
+  addedOn: isoDateOnly,
+  mapOwner: z.string().max(200),
+  clientOwner: z.string().max(200),
+  nextSteps: z.string().max(5000),
+};
+
+export const rhPipelineSchema = z
+  .object({
+    version: z.literal(1),
+    generatedAt: z.iso.datetime({ offset: true }),
+    wphClientId: id,
+    /** The client's pipeline is kept in the Reporting Hub (wph:pipeline-import has run). */
+    switchedOver: z.boolean(),
+    /** Every linked WPH workstream, even with no opportunities. */
+    workstreams: z.array(
+      z
+        .object({
+          wphWorkstreamId: id,
+          opportunities: z.array(
+            z
+              .object({
+                id,
+                ...opportunity,
+                /** Whole US dollars; null when not set or not in USD. */
+                estimatedValueUsd: z.number().int().min(0).nullable(),
+              })
+              .strict()
+          ),
+        })
+        .strict()
+    ),
+  })
+  .strict();
+
+export const wphPipelineSchema = z
+  .object({
+    version: z.literal(1),
+    generatedAt: z.iso.datetime({ offset: true }),
+    client: z.object({ id, name: z.string().trim().min(1).max(200) }).strict(),
+    /** WPH's own live opportunities (not ones it shows from the Reporting Hub). */
+    opportunities: z.array(
+      z
+        .object({
+          id,
+          workstreamId: id,
+          ...opportunity,
+          /** Whole US dollars; null for older ones ("Not set"). */
+          estimatedValue: z.number().int().min(0).nullable(),
+        })
+        .strict()
+    ),
+  })
+  .strict();
+
+export type RhPipeline = z.infer<typeof rhPipelineSchema>;
+export type WphPipeline = z.infer<typeof wphPipelineSchema>;

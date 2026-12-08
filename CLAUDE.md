@@ -127,7 +127,7 @@ Updaters see **all** clients; there are no per-client or per-workstream assignme
 - Counts include Open and On pause only. Age = days since raised. Overdue = past due date and not Closed.
 - Owners are free text (confirmed 16 Nov 2026), as are the pipeline's MAP owner and client owner.
 
-**Pipeline** (per workstream): likelihood (High / Medium / Low), opportunity, estimated value (whole US dollars, required; "Not set" for older ones), possible start, added to pipeline (date, default today, can be backdated, not future), MAP owner, client owner, next steps. Time in pipeline = days since added; over 90 days flagged. Sorted by likelihood, then soonest start. Archive, never delete.
+**Pipeline** (per workstream; once a client is switched over, linked workstreams show the Reporting Hub's pipeline read-only: decision log, 8 Dec 2026): likelihood (High / Medium / Low), opportunity, estimated value (whole US dollars, required; "Not set" for older ones), possible start, added to pipeline (date, default today, can be backdated, not future), MAP owner, client owner, next steps. Time in pipeline = days since added; over 90 days flagged. Sorted by likelihood, then soonest start. Archive, never delete.
 
 **Reports** (brief 07; decisions 17 Nov): a "Generate report" button on the client and workstream pages opens a confirm dialog (week, open or closed, how many projects are updated, those not updated), then generates HTML or PowerPoint. Client report: client summary, client pipeline summary, then per reported workstream (A–Z) its project slide(s) and pipeline slide; workstream report: its project slide(s) and pipeline slide. Only projects in the weekly report; trends over 8 weeks. Slides are 1280×720 (16:9) with navy header and "Internal: not for client distribution" footer; a workstream's first slide holds up to 6 projects, extra slides up to 12, with "page x of y". HTML and .pptx (built with `pptxgenjs`, Arial until the WPP Sans licence is confirmed) come from one report model, aren't stored, and each generation is audited.
 
@@ -169,6 +169,7 @@ Updaters see **all** clients; there are no per-client or per-workstream assignme
 | Report (PowerPoint) | `/clients/[clientId]/report.pptx?week=&workstream=` | all | as above |
 | Directory for the Reporting Hub (JSON) | `/api/integration/v1/directory` | the Reporting Hub (`INTEGRATION_TOKEN`) | — (decision log, 8 Dec 2026) |
 | A client's week for the Reporting Hub (JSON) | `/api/integration/v1/weeks/2026-W49?client=` | the Reporting Hub (`INTEGRATION_TOKEN`) | — (decision log, 8 Dec 2026) |
+| Our pipeline for the Reporting Hub's one-off copy (JSON) | `/api/integration/v1/pipeline?client=` | the Reporting Hub (`INTEGRATION_TOKEN`) | — (decision log, 8 Dec 2026) |
 
 Past weeks: `?week=2026-W46` on client, workstream, project and log routes.
 

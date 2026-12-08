@@ -108,3 +108,24 @@ describe("PipelineSection value and time in pipeline", () => {
     expect(await screen.findByText("$75,000")).toBeInTheDocument();
   });
 });
+
+describe("PipelineSection kept in the Reporting Hub (8 Dec 2026)", () => {
+  it("shows the pipeline read-only and says where it is kept", () => {
+    render(
+      <PipelineSection
+        workstreamId="w1"
+        workstreamName="Sample Workstream"
+        initial={initial}
+        readOnly
+        keptInReportingHub
+        today="2026-11-18"
+      />
+    );
+    expect(
+      screen.getByText(/kept in the Reporting Hub by the Account Director/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("Sample opportunity")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Add opportunity/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Archive opportunity/ })).not.toBeInTheDocument();
+  });
+});

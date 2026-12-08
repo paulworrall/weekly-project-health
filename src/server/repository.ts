@@ -68,6 +68,7 @@ export async function loadRows(
         reported: true,
         accountDirector: true,
         firstSeen: true,
+        pipelineFromReportingHub: true,
       },
     }),
     prisma.project.findMany({
