@@ -27,7 +27,7 @@ if (!base || !token) {
     console.log(
       `  ${o.clientId}: ${o.result}` +
         (c
-          ? ` (${c.created} added, ${c.updated} changed, ${c.archived} archived, ${c.marked} workstream(s) switched)`
+          ? ` (${c.created} added, ${c.updated} changed, ${c.archived} archived, ${c.restored} restored, ${c.marked} workstream(s) switched)`
           : "") +
         (o.message ? `: ${o.message}` : "")
     );

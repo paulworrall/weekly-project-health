@@ -7,10 +7,10 @@
  * reported and never stops the others.
  */
 import { prisma } from "@/lib/prisma";
-import { archiveRow, createRow, updateRows, type AuditRow } from "@/lib/audit";
+import { archiveRow, createRow, restoreRow, updateRows, type AuditRow } from "@/lib/audit";
 import { writeAudit } from "@/lib/audit-db";
 import { planIsEmpty, planPipelineSync, type StoredOpportunity } from "@/lib/pipeline-sync";
-import { rhPipelineSchema } from "@/types/integration";
+import { rhPipelineSchema, type RhPipeline } from "@/types/integration";
 
 export type FetchRhPipeline = (
   wphClientId: string
@@ -31,9 +31,16 @@ export function httpRhPipelineFetcher(baseUrl: string, token: string): FetchRhPi
 
 export interface PipelineSyncOutcome {
   clientId: string;
-  result: "saved" | "unchanged" | "not-switched" | "not-linked" | "invalid" | "failed";
+  result:
+    "saved" | "switched-back" | "unchanged" | "not-switched" | "not-linked" | "invalid" | "failed";
   message?: string;
-  counts?: { created: number; updated: number; archived: number; marked: number };
+  counts?: {
+    created: number;
+    updated: number;
+    archived: number;
+    restored: number;
+    marked: number;
+  };
 }
 
 const day = (d: string | null) => (d ? new Date(`${d}T00:00:00Z`) : null);
@@ -52,23 +59,37 @@ export async function syncClientPipeline(
     result,
     ...extra,
   });
-  let json: unknown;
+  let json: unknown = null;
   try {
     const r = await fetchRh(clientId);
-    if (!r.found) return out("not-linked");
-    json = r.json;
+    if (r.found) json = r.json;
   } catch (e) {
     return out("failed", { message: e instanceof Error ? e.message : String(e) });
   }
-  const parsed = rhPipelineSchema.safeParse(json);
-  if (!parsed.success)
-    return out("invalid", {
-      message: `Not in the agreed shape: ${parsed.error.issues[0]?.message}`,
-    });
-  if (parsed.data.wphClientId !== clientId)
-    return out("invalid", { message: "The pipeline is for a different client." });
+  // null: the Reporting Hub doesn't link this client (any more), so it switches back.
+  let rh: RhPipeline | null = null;
+  if (json !== null) {
+    const parsed = rhPipelineSchema.safeParse(json);
+    if (!parsed.success)
+      return out("invalid", {
+        message: `Not in the agreed shape: ${parsed.error.issues[0]?.message}`,
+      });
+    if (parsed.data.wphClientId !== clientId)
+      return out("invalid", { message: "The pipeline is for a different client." });
+    rh = parsed.data;
+  }
 
-  const [workstreams, rows] = await Promise.all([
+  const toStored = (
+    r: { possibleStart: Date | null; addedOn: Date } & Omit<
+      StoredOpportunity,
+      "possibleStart" | "addedOn"
+    >
+  ) => ({
+    ...r,
+    possibleStart: iso(r.possibleStart),
+    addedOn: iso(r.addedOn)!,
+  });
+  const [workstreams, rows, archivedBySync] = await Promise.all([
     prisma.workstream.findMany({
       where: { clientId },
       select: { id: true, pipelineFromReportingHub: true },
@@ -76,15 +97,25 @@ export async function syncClientPipeline(
     prisma.pipelineOpportunity.findMany({
       where: { archivedAt: null, workstream: { clientId } },
     }),
+    // Archived by the System (no person): only the switch does that.
+    prisma.pipelineOpportunity.findMany({
+      where: {
+        source: "WPH",
+        archivedAt: { not: null },
+        archivedById: null,
+        workstream: { clientId, pipelineFromReportingHub: true },
+      },
+    }),
   ]);
-  const stored: StoredOpportunity[] = rows.map((r) => ({
-    ...r,
-    possibleStart: iso(r.possibleStart),
-    addedOn: iso(r.addedOn)!,
-  }));
-  const plan = planPipelineSync({ rh: parsed.data, workstreams, opportunities: stored });
-  if (!plan.switchedOver) return out("not-switched");
-  if (planIsEmpty(plan)) return out("unchanged");
+  const stored: StoredOpportunity[] = rows.map(toStored);
+  const plan = planPipelineSync({
+    rh,
+    workstreams,
+    opportunities: stored,
+    archivedBySync: archivedBySync.map(toStored),
+  });
+  if (planIsEmpty(plan))
+    return out(!rh ? "not-linked" : !rh.switchedOver ? "not-switched" : "unchanged");
 
   try {
     await prisma.$transaction(
@@ -128,6 +159,15 @@ export async function syncClientPipeline(
           });
           audit.push(...updateRows("PipelineOpportunity", u.id, { ...before }, { ...u.fields }));
         }
+        for (const o of plan.restoreOriginals) {
+          await tx.pipelineOpportunity.update({
+            where: { id: o.id },
+            data: { archivedAt: null, archivedById: null },
+          });
+          audit.push(
+            restoreRow("PipelineOpportunity", o.id, `${o.title} (back from the Reporting Hub)`)
+          );
+        }
         for (const o of [...plan.archiveCopies, ...plan.archiveOriginals]) {
           await tx.pipelineOpportunity.update({
             where: { id: o.id },
@@ -148,11 +188,12 @@ export async function syncClientPipeline(
   } catch (e) {
     return out("failed", { message: e instanceof Error ? e.message : String(e) });
   }
-  return out("saved", {
+  return out(plan.switchedOver ? "saved" : "switched-back", {
     counts: {
       created: plan.create.length,
       updated: plan.update.length,
       archived: plan.archiveCopies.length + plan.archiveOriginals.length,
+      restored: plan.restoreOriginals.length,
       marked: plan.markOn.length + plan.markOff.length,
     },
   });
