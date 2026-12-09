@@ -170,3 +170,38 @@ describe("the formats agreed with the Reporting Hub", () => {
     ).toBe(true);
   });
 });
+
+describe("switching back (the Reporting Hub unlinked the client)", () => {
+  const marked = [{ id: "acme-west", pipelineFromReportingHub: true }, workstreams[1]];
+  const copy = stored("c-1", { source: "REPORTING_HUB", externalId: "rh-1" });
+  const original = stored("w-1", {});
+  const elsewhere = stored("w-9", { workstreamId: "acme-east" });
+
+  it("unmarks, archives the copies and restores our own archived at the switch", () => {
+    for (const rhNow of [null, rh(false, [])]) {
+      const p = planPipelineSync({
+        rh: rhNow,
+        workstreams: marked,
+        opportunities: [copy],
+        archivedBySync: [original, elsewhere],
+      });
+      expect(p.markOff).toEqual(["acme-west"]);
+      expect(p.archiveCopies.map((c) => c.id)).toEqual(["c-1"]);
+      expect(p.restoreOriginals.map((o) => o.id)).toEqual(["w-1"]);
+      expect(p.create).toEqual([]);
+    }
+  });
+
+  it("does nothing for a client that was never switched", () => {
+    expect(
+      planIsEmpty(
+        planPipelineSync({
+          rh: null,
+          workstreams,
+          opportunities: [original],
+          archivedBySync: [],
+        })
+      )
+    ).toBe(true);
+  });
+});

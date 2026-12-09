@@ -178,3 +178,10 @@ Append-only. Newest at the bottom.
 - Sync `src/server/pipeline-sync.ts` + rules `src/lib/pipeline-sync.ts`; daily before the close, and `npm run pipeline:sync`. Server actions refuse edits in switched workstreams and to copies; the page shows the pipeline read-only with a note. `/api/integration/v1/pipeline?client=` serves our own opportunities for the Reporting Hub's one-off copy.
 - Tests: 14 new (rules, the sync against a fake database, refused edits, the read-only page). 289 pass; lint and typecheck pass.
 - To switch on: set `RH_API_BASE_URL` and `RH_API_TOKEN` (the Reporting Hub's `INTEGRATION_TOKEN`) in Vercel and `.env.local`.
+
+## 9 Dec 2026 — Switching a client back from the Reporting Hub (branch `feature/pipeline-switch-back`)
+
+- The pipeline sync now switches a client back when the Reporting Hub no longer links it (404) or hasn't switched it: unmarks its workstreams, archives the copies, restores our opportunities the switch archived (`archivedById` null). Result `switched-back`, with a restored count. A failed call changes nothing.
+- Tests: 4 new (rules and the sync against a fake database). 293 pass; lint and typecheck pass. No migration.
+
+- Also on this branch: `scripts/seed-test-scenario.mts` (test data only): invented internal weeks W45–W50 for "Dummy Client", the client shared with the Reporting Hub, with planted contrasts (internally Red for resourcing, late payment with a blocker, not updated since W46, a recovery, completed, on hold), internal risks and issues, two pipeline opportunities and three invented Updaters; dry run first, `--apply` to write, audited as the System; then `npm run snapshots:backfill -- --apply`.

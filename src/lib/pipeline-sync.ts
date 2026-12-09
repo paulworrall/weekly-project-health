@@ -7,6 +7,9 @@
  *   created, updated or archived to match, and our own opportunities there are archived (the
  *   Reporting Hub copied them before switching). Workstreams that aren't linked keep ours.
  * - Copies in a workstream that is no longer linked are archived and the mark comes off.
+ * - When the Reporting Hub no longer links the client (it was unlinked there) or hasn't switched
+ *   it, the client switches back: marks come off, copies are archived, and our own opportunities
+ *   that the sync archived at the switch (archived by the System) are restored.
  */
 import type { Likelihood } from "@/types/domain";
 import type { RhPipeline } from "@/types/integration";
@@ -48,6 +51,8 @@ export interface PipelineSyncPlan {
   archiveCopies: StoredOpportunity[];
   /** Our own opportunities in switched workstreams. */
   archiveOriginals: StoredOpportunity[];
+  /** Our own opportunities brought back when the client switches back. */
+  restoreOriginals: StoredOpportunity[];
 }
 
 const FIELDS: (keyof CopyFields)[] = [
@@ -63,22 +68,37 @@ const FIELDS: (keyof CopyFields)[] = [
 ];
 
 export function planPipelineSync(input: {
-  rh: RhPipeline;
+  /** The Reporting Hub's pipeline, or null when it doesn't link the client (any more). */
+  rh: RhPipeline | null;
   /** The client's workstreams and whether each is marked now. */
   workstreams: { id: string; pipelineFromReportingHub: boolean }[];
   /** The client's live opportunities, ours and copies. */
   opportunities: StoredOpportunity[];
+  /** Our own opportunities the System archived (at a switch), for switching back. */
+  archivedBySync?: StoredOpportunity[];
 }): PipelineSyncPlan {
   const plan: PipelineSyncPlan = {
-    switchedOver: input.rh.switchedOver,
+    switchedOver: input.rh?.switchedOver ?? false,
     markOn: [],
     markOff: [],
     create: [],
     update: [],
     archiveCopies: [],
     archiveOriginals: [],
+    restoreOriginals: [],
   };
-  if (!input.rh.switchedOver) return plan;
+  if (!input.rh || !input.rh.switchedOver) {
+    // Switch back: nothing here is kept in the Reporting Hub any more.
+    const marked = new Set(
+      input.workstreams.filter((w) => w.pipelineFromReportingHub).map((w) => w.id)
+    );
+    plan.markOff = [...marked];
+    plan.archiveCopies = input.opportunities.filter((o) => o.source !== "WPH");
+    plan.restoreOriginals = (input.archivedBySync ?? []).filter(
+      (o) => o.source === "WPH" && marked.has(o.workstreamId)
+    );
+    return plan;
+  }
 
   const known = new Set(input.workstreams.map((w) => w.id));
   const linked = new Set(
@@ -130,4 +150,5 @@ export const planIsEmpty = (p: PipelineSyncPlan) =>
   !p.create.length &&
   !p.update.length &&
   !p.archiveCopies.length &&
-  !p.archiveOriginals.length;
+  !p.archiveOriginals.length &&
+  !p.restoreOriginals.length;
