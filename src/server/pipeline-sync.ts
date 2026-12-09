@@ -16,6 +16,19 @@ export type FetchRhPipeline = (
   wphClientId: string
 ) => Promise<{ found: true; json: unknown } | { found: false }>;
 
+/**
+ * A one-line reason for a failure. Database errors start with a blank line and the code that
+ * called them; their last line says what went wrong.
+ */
+export function problem(e: unknown): string {
+  const text = e instanceof Error ? e.message : String(e);
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  return (lines[lines.length - 1] ?? "Unknown error").slice(0, 300);
+}
+
 export function httpRhPipelineFetcher(baseUrl: string, token: string): FetchRhPipeline {
   const base = baseUrl.replace(/\/+$/, "");
   return async (wphClientId) => {
@@ -64,7 +77,7 @@ export async function syncClientPipeline(
     const r = await fetchRh(clientId);
     if (r.found) json = r.json;
   } catch (e) {
-    return out("failed", { message: e instanceof Error ? e.message : String(e) });
+    return out("failed", { message: problem(e) });
   }
   // null: the Reporting Hub doesn't link this client (any more), so it switches back.
   let rh: RhPipeline | null = null;
@@ -186,7 +199,7 @@ export async function syncClientPipeline(
       { timeout: 60_000, maxWait: 10_000 }
     );
   } catch (e) {
-    return out("failed", { message: e instanceof Error ? e.message : String(e) });
+    return out("failed", { message: problem(e) });
   }
   return out(plan.switchedOver ? "saved" : "switched-back", {
     counts: {

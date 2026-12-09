@@ -185,3 +185,10 @@ Append-only. Newest at the bottom.
 - Tests: 4 new (rules and the sync against a fake database). 293 pass; lint and typecheck pass. No migration.
 
 - Also on this branch: `scripts/seed-test-scenario.mts` (test data only): invented internal weeks W45–W50 for "Dummy Client", the client shared with the Reporting Hub, with planted contrasts (internally Red for resourcing, late payment with a blocker, not updated since W46, a recovery, completed, on hold), internal risks and issues, two pipeline opportunities and three invented Updaters; dry run first, `--apply` to write, audited as the System; then `npm run snapshots:backfill -- --apply`.
+
+## 9 Dec 2026 — Fix: copies of the same Reporting Hub opportunity in two clients (branch `fix/pipeline-copy-ids`)
+
+- Found while setting up Dummy Client: the Reporting Hub's sample opportunities had been copied into Northwind during the trial, then archived at its switch-back; copying them into Dummy Client was refused because `PipelineOpportunity.externalId` was unique across archived rows too. The sync's transaction rolled back, so nothing was half-written.
+- **Migration** `20261211120000_pipeline_copy_ids`: `externalId` is unique among live rows only (partial unique index), as the Reporting Hub's `wphSourceId` already is.
+- A failed sync now gives the database error's last line as the reason (`problem()` in `src/server/pipeline-sync.ts`), not its blank first line.
+- Tests: 294 pass (1 new); lint and typecheck pass. Apply the migration before merging (`npm run db:migrate`).
