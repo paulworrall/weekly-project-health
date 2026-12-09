@@ -81,7 +81,12 @@ vi.mock("@/lib/prisma", () => {
   };
 });
 
-import { syncClientPipeline, syncPipelines, type FetchRhPipeline } from "@/server/pipeline-sync";
+import {
+  problem,
+  syncClientPipeline,
+  syncPipelines,
+  type FetchRhPipeline,
+} from "@/server/pipeline-sync";
 
 const feed = (switchedOver: boolean) => ({
   version: 1,
@@ -172,5 +177,24 @@ describe("the pipeline sync", () => {
     db.clients = [{ id: "acme" }];
     await syncPipelines(fetch, ["acme"]);
     expect(asked).toEqual(["acme"]);
+  });
+});
+
+describe("the reason given when a sync fails", () => {
+  it("is the last line of a database error, not its blank first line", () => {
+    const e = new Error(
+      [
+        "",
+        "Invalid `tx.pipelineOpportunity.create()` invocation in",
+        "file.ts:34:50",
+        "",
+        "Unique constraint failed on the constraint: `PipelineOpportunity_externalId_key`",
+      ].join("\n")
+    );
+    expect(problem(e)).toBe(
+      "Unique constraint failed on the constraint: `PipelineOpportunity_externalId_key`"
+    );
+    expect(problem("plain text")).toBe("plain text");
+    expect(problem(new Error(""))).toBe("Unknown error");
   });
 });
